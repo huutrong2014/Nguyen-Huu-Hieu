@@ -1,0 +1,95 @@
+{
+  "entities": {
+    "Translation": {
+      "title": "Translation",
+      "description": "Multi-language string",
+      "type": "object",
+      "properties": {
+        "vi": { "type": "string", "description": "Vietnamese" },
+        "en": { "type": "string", "description": "English" },
+        "zh": { "type": "string", "description": "Chinese" }
+      },
+      "required": ["vi", "en", "zh"]
+    },
+    "Product": {
+      "title": "Product",
+      "description": "Product information",
+      "type": "object",
+      "properties": {
+        "name": { "$ref": "Translation" },
+        "description": { "$ref": "Translation" },
+        "price": { "type": "number", "description": "Price in VND" },
+        "originalPrice": { "type": "number" },
+        "images": { "type": "array", "description": "Array of image URLs" },
+        "category": { "type": "string" },
+        "fermentationGroup": { "type": "string", "enum": ["raw", "ripe", "none"] },
+        "isFeatured": { "type": "boolean" },
+        "inStock": { "type": "boolean" },
+        "origin": { "$ref": "Translation" },
+        "harvestDate": { "type": "string" },
+        "flavorProfile": { "type": "array" },
+        "instructions": {
+          "type": "object",
+          "properties": {
+            "temp": { "type": "number" },
+            "time": { "type": "string" },
+            "ratio": { "type": "string" }
+          }
+        },
+        "isExportAvailable": { "type": "boolean" },
+        "createdAt": { "type": "string" },
+        "updatedAt": { "type": "string" }
+      },
+      "required": ["name", "description", "price", "images", "category", "fermentationGroup", "isFeatured", "inStock", "origin", "harvestDate", "flavorProfile", "instructions", "isExportAvailable", "createdAt", "updatedAt"]
+    },
+    "Order": {
+      "title": "Order",
+      "description": "Customer order",
+      "type": "object",
+      "properties": {
+        "customerName": { "type": "string" },
+        "email": { "type": "string" },
+        "phone": { "type": "string" },
+        "address": { "type": "string" },
+        "note": { "type": "string" },
+        "items": { "type": "array", "description": "Array of order items" },
+        "total": { "type": "number", "description": "Total price amount" },
+        "status": { "type": "string", "enum": ["pending", "processing", "shipped", "completed", "cancelled"] },
+        "createdAt": { "type": "string" },
+        "updatedAt": { "type": "string" }
+      },
+      "required": ["customerName", "phone", "address", "items", "total", "status", "createdAt", "updatedAt"]
+    },
+    "NewsArticle": {
+      "title": "News Article",
+      "description": "News/Blog post",
+      "type": "object",
+      "properties": {
+        "slug": { "type": "string" },
+        "title": { "$ref": "Translation" },
+        "summary": { "$ref": "Translation" },
+        "content": { "$ref": "Translation" },
+        "image": { "type": "string" },
+        "publishedAt": { "type": "string" },
+        "isPublished": { "type": "boolean" },
+        "createdAt": { "type": "string" },
+        "updatedAt": { "type": "string" }
+      },
+      "required": ["slug", "title", "summary", "content", "image", "publishedAt", "isPublished", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "products": {
+      "schema": "Product",
+      "description": "Products available in the store"
+    },
+    "orders": {
+      "schema": "Order",
+      "description": "Orders placed by customers"
+    },
+    "news": {
+      "schema": "NewsArticle",
+      "description": "News articles published by admin"
+    }
+  }
+}

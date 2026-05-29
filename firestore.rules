@@ -1,0 +1,101 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+    
+    function isAdmin() {
+      return isSignedIn() && request.auth.token.email == "nhhieu@gmail.com" && request.auth.token.email_verified == true;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+    
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    // Validation Helpers
+    function isValidTranslation(data) {
+      return data is map &&
+             data.keys().hasAll(['vi', 'en', 'zh']) && 
+             data.keys().size() == 3 &&
+             data.vi is string && data.vi.size() <= 10000 &&
+             data.en is string && data.en.size() <= 10000 &&
+             data.zh is string && data.zh.size() <= 10000;
+    }
+
+    function isValidProduct(data) {
+      return data.keys().hasAll(['name', 'description', 'price', 'images', 'category', 'fermentationGroup', 'isFeatured', 'inStock', 'origin', 'harvestDate', 'flavorProfile', 'instructions', 'isExportAvailable']) &&
+             isValidTranslation(data.name) &&
+             isValidTranslation(data.description) &&
+             data.price is number &&
+             data.images is list && data.images.size() <= 10 && (data.images.size() == 0 || data.images[0] is string) &&
+             data.category is string && data.category.size() <= 50 &&
+             data.fermentationGroup in ['raw', 'ripe', 'none'] &&
+             data.isFeatured is bool &&
+             data.inStock is bool &&
+             isValidTranslation(data.origin) &&
+             data.harvestDate is string && data.harvestDate.size() <= 50 &&
+             data.flavorProfile is list && data.flavorProfile.size() <= 10 &&
+             data.instructions is map && data.instructions.keys().hasAll(['temp', 'time', 'ratio']) && data.instructions.keys().size() == 3 &&
+             data.instructions.temp is number && data.instructions.time is string && data.instructions.ratio is string &&
+             data.isExportAvailable is bool;
+    }
+
+    function isValidOrder(data) {
+      return data.keys().hasAll(['customerName', 'phone', 'address', 'items', 'total', 'status']) &&
+             data.customerName is string && data.customerName.size() <= 100 &&
+             data.phone is string && data.phone.size() <= 20 &&
+             data.address is string && data.address.size() <= 250 &&
+             data.items is list && data.items.size() <= 100 &&
+             data.total is number &&
+             data.status in ['pending', 'processing', 'shipped', 'completed', 'cancelled'];
+    }
+
+    function isValidNews(data) {
+      return data.keys().hasAll(['slug', 'title', 'summary', 'content', 'image', 'publishedAt', 'isPublished']) &&
+             data.slug is string && data.slug.size() <= 200 &&
+             isValidTranslation(data.title) &&
+             isValidTranslation(data.summary) &&
+             isValidTranslation(data.content) &&
+             data.image is string && data.image.size() <= 500 &&
+             data.publishedAt is string && data.publishedAt.size() <= 50 &&
+             data.isPublished is bool;
+    }
+
+    // Collections
+    match /products/{productId} {
+      allow read: if true;
+      allow create: if isAdmin() && isValidId(productId) && isValidProduct(incoming());
+      allow update: if isAdmin() && isValidId(productId) && isValidProduct(incoming());
+      allow delete: if isAdmin() && isValidId(productId);
+    }
+
+    match /orders/{orderId} {
+      // Anyone can create an order
+      allow create: if isValidId(orderId) && isValidOrder(incoming());
+      allow update: if isAdmin() && isValidId(orderId) && isValidOrder(incoming());
+      allow read, delete: if isAdmin() && isValidId(orderId);
+      allow list: if isAdmin();
+    }
+
+    match /news/{newsId} {
+      allow read: if existing().isPublished == true || isAdmin();
+      allow list: if isAdmin() || resource.data.isPublished == true;
+      allow create: if isAdmin() && isValidId(newsId) && isValidNews(incoming());
+      allow update: if isAdmin() && isValidId(newsId) && isValidNews(incoming());
+      allow delete: if isAdmin() && isValidId(newsId);
+    }
+  }
+}
